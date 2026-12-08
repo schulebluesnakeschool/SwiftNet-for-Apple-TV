@@ -1,0 +1,12 @@
+name: SwiftNet
+options:
+  bundleIdPrefix: com.swiftnet
+targets:
+  MeineTVApp:
+    type: application
+    platform: tvOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SwiftNet.swiftpm
+        excludes:
+          - Package.swift
