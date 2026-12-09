@@ -39,6 +39,10 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :LSRequiresIPhoneOS bool true" "$PLIST"
             /usr/libexec/PlistBuddy -c "Add :UIDeviceFamily array" "$PLIST"
             /usr/libexec/PlistBuddy -c "Add :UIDeviceFamily:0 integer 3" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms array" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms:0 string AppleTVOS" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :DTPlatformName string appletvos" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :DTSDKName string appletvos18.5" "$PLIST"
             /usr/libexec/PlistBuddy -c "Add :MinimumOSVersion string 17.0" "$PLIST"
 
             plutil -convert binary1 "$PLIST"
