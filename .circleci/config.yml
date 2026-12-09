@@ -1,77 +1,73 @@
-name: Build SwiftNet tvOS IPA
-
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+version: 2.1
 
 jobs:
-  build:
-    runs-on: macos-15
-
+  build-tvos:
+    macos:
+      xcode: "16.2.0"
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - checkout
+      - run:
+          name: Compile Swift & Package tvOS IPA
+          command: |
+            set -e
 
-      - name: Compile Swift & Package tvOS IPA
-        run: |
-          set -e
+            APP_NAME="SwiftNet"
+            BUNDLE_ID="com.swiftnet.appletv"
+            APP_DIR="Payload/${APP_NAME}.app"
+            mkdir -p "$APP_DIR"
 
-          APP_NAME="SwiftNet"
-          BUNDLE_ID="com.swiftnet.appletv"
-          APP_DIR="Payload/${APP_NAME}.app"
-          mkdir -p "$APP_DIR"
+            SWIFT_FILES=$(find . -path "./Payload" -prune -o -name "*.swift" -print)
+            echo "Gefundene Swift-Dateien:"
+            echo "$SWIFT_FILES"
 
-          SWIFT_FILES=$(find . -path "./Payload" -prune -o -name "*.swift" -print)
-          echo "Gefundene Swift-Dateien:"
-          echo "$SWIFT_FILES"
+            SDK_PATH=$(xcrun --sdk appletvos --show-sdk-path)
 
-          SDK_PATH=$(xcrun --sdk appletvos --show-sdk-path)
+            xcrun -sdk appletvos swiftc \
+              -target arm64-apple-tvos17.0 \
+              -sdk "$SDK_PATH" \
+              -O \
+              -parse-as-library \
+              $SWIFT_FILES \
+              -o "${APP_DIR}/${APP_NAME}"
 
-          xcrun -sdk appletvos swiftc \
-            -target arm64-apple-tvos17.0 \
-            -sdk "$SDK_PATH" \
-            -O \
-            -parse-as-library \
-            $SWIFT_FILES \
-            -o "${APP_DIR}/${APP_NAME}"
+            cat <<EOF > "${APP_DIR}/Info.plist"
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+            <plist version="1.0">
+            <dict>
+              <key>CFBundleExecutable</key>
+              <string>${APP_NAME}</string>
+              <key>CFBundleIdentifier</key>
+              <string>${BUNDLE_ID}</string>
+              <key>CFBundleName</key>
+              <string>${APP_NAME}</string>
+              <key>CFBundleDisplayName</key>
+              <string>${APP_NAME}</string>
+              <key>CFBundlePackageType</key>
+              <string>APPL</string>
+              <key>CFBundleShortVersionString</key>
+              <string>1.0</string>
+              <key>CFBundleVersion</key>
+              <string>1</string>
+              <key>LSRequiresIPhoneOS</key>
+              <true/>
+              <key>UIDeviceFamily</key>
+              <array>
+                <integer>3</integer>
+              </array>
+              <key>MinimumOSVersion</key>
+              <string>17.0</string>
+            </dict>
+            </plist>
+            EOF
 
-          cat <<EOF > "${APP_DIR}/Info.plist"
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleExecutable</key>
-            <string>${APP_NAME}</string>
-            <key>CFBundleIdentifier</key>
-            <string>${BUNDLE_ID}</string>
-            <key>CFBundleName</key>
-            <string>${APP_NAME}</string>
-            <key>CFBundleDisplayName</key>
-            <string>${APP_NAME}</string>
-            <key>CFBundlePackageType</key>
-            <string>APPL</string>
-            <key>CFBundleShortVersionString</key>
-            <string>1.0</string>
-            <key>CFBundleVersion</key>
-            <string>1</string>
-            <key>LSRequiresIPhoneOS</key>
-            <true/>
-            <key>UIDeviceFamily</key>
-            <array>
-              <integer>3</integer>
-            </array>
-            <key>MinimumOSVersion</key>
-            <string>17.0</string>
-          </dict>
-          </plist>
-          EOF
-
-          plutil -convert binary1 "${APP_DIR}/Info.plist"
-          zip -r "${APP_NAME}.ipa" Payload
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: SwiftNet-IPA
+            plutil -convert binary1 "${APP_DIR}/Info.plist"
+            zip -r "${APP_NAME}.ipa" Payload
+      - store_artifacts:
           path: SwiftNet.ipa
+          destination: SwiftNet.ipa
+
+workflows:
+  build-workflow:
+    jobs:
+      - build-tvos
