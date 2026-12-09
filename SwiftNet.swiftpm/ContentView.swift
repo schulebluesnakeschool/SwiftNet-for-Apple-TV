@@ -1,26 +1,17 @@
 import SwiftUI
 import UIKit
+import ObjectiveC
 
-// MARK: - WebView Wrapper
+// MARK: - Objective-C Runtime Helfer für tvOS UIWebView
 
-class WebViewWrapper: UIWebView {
-    
-    func loadURL(_ urlString: String) {
-        guard let url = URL(string: urlString) else { return }
-        self.loadRequest(URLRequest(url: url))
-    }
-    
-    func goBackPage() {
-        if self.canGoBack { self.goBack() }
-    }
-    
-    func goForwardPage() {
-        if self.canGoForward { self.goForward() }
-    }
-    
-    func reloadPage() {
-        self.reload()
-    }
+@objc private protocol TVUIWebViewMethods {
+    func loadRequest(_ request: URLRequest)
+    func goBack()
+    func goForward()
+    func reload()
+    var canGoBack: Bool { get }
+    var canGoForward: Bool { get }
+    var scalesPageToFit: Bool { get set }
 }
 
 // MARK: - Representable
@@ -30,29 +21,64 @@ struct WebView: UIViewRepresentable {
     @Binding var shouldLoad: Bool
     @Binding var action: String?
     
-    func makeUIView(context: Context) -> WebViewWrapper {
-        let view = WebViewWrapper()
-        view.scalesPageToFit = true
-        return view
-    }
-    
-    func updateUIView(_ uiView: WebViewWrapper, context: Context) {
-        
-        if shouldLoad {
-            uiView.loadURL(urlToLoad)
-            shouldLoad = false
+    func makeUIView(context: Context) -> UIView {
+        if let webViewClass = NSClassFromString("UIWebView") as? UIView.Type {
+            let webView = webViewClass.init()
+            let proxy = unsafeBitCast(webView, to: TVUIWebViewMethods.self)
+            proxy.scalesPageToFit = true
+            
+            if let url = formattedURL(from: urlToLoad) {
+                proxy.loadRequest(URLRequest(url: url))
+            }
+            return webView
         }
         
-        if let action = action {
-            switch action {
-            case "back": uiView.goBackPage()
-            case "forward": uiView.goForwardPage()
-            case "reload": uiView.reloadPage()
-            default: break
+        let fallback = UILabel()
+        fallback.text = "UIWebView auf dieser tvOS-Version nicht verfügbar"
+        fallback.textAlignment = .center
+        return fallback
+    }
+    
+    func updateUIView(_ uiView: UIView, context: Context) {
+        guard NSClassFromString("UIWebView") != nil,
+              uiView.responds(to: #selector(TVUIWebViewMethods.loadRequest(_:))) else {
+            return
+        }
+        
+        let proxy = unsafeBitCast(uiView, to: TVUIWebViewMethods.self)
+        
+        if shouldLoad {
+            if let url = formattedURL(from: urlToLoad) {
+                proxy.loadRequest(URLRequest(url: url))
+            }
+            DispatchQueue.main.async {
+                shouldLoad = false
             }
         }
         
-        action = nil
+        if let currentAction = action {
+            switch currentAction {
+            case "back":
+                if proxy.canGoBack { proxy.goBack() }
+            case "forward":
+                if proxy.canGoForward { proxy.goForward() }
+            case "reload":
+                proxy.reload()
+            default:
+                break
+            }
+            DispatchQueue.main.async {
+                action = nil
+            }
+        }
+    }
+    
+    private func formattedURL(from string: String) -> URL? {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("http://") || trimmed.hasPrefix("https://") {
+            return URL(string: trimmed)
+        }
+        return URL(string: "https://" + trimmed)
     }
 }
 
@@ -75,25 +101,25 @@ struct ContentView: View {
             
             // TABS
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 12) {
                     ForEach(tabs.indices, id: \.self) { i in
-                        HStack(spacing: 4) {
+                        HStack(spacing: 6) {
                             
                             // Tab title (max 15 chars)
                             Button(shorten(tabs[i])) {
                                 selectedTab = i
                                 shouldLoad = true
                             }
-                            .padding(.horizontal, 10)
+                            .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(i == selectedTab ? Color.blue.opacity(0.2) : Color.clear)
+                            .background(i == selectedTab ? Color.blue.opacity(0.3) : Color.clear)
                             .cornerRadius(8)
                             
                             // Close tab
                             Button("✕") {
                                 closeTab(i)
                             }
-                            .font(.system(size: 16))
+                            .font(.system(size: 18))
                             .padding(.trailing, 4)
                         }
                     }
@@ -108,11 +134,11 @@ struct ContentView: View {
                 }
                 .padding(.horizontal)
             }
-            .padding(.vertical, 6)
-            .background(Color(UIColor.systemGray5))
+            .padding(.vertical, 8)
+            .background(Color.gray.opacity(0.25))
             
             // URL BAR + ICON BUTTONS
-            HStack {
+            HStack(spacing: 12) {
                 
                 TextField("URL eingeben", text: Binding(
                     get: { tabs[selectedTab] },
@@ -121,7 +147,7 @@ struct ContentView: View {
                         shouldLoad = false
                     }
                 ))
-                .textFieldStyle(RoundedBorderTextFieldStyle())
+                .textFieldStyle(.plain)
                 
                 Button("←") { action = "back" }
                     .font(.system(size: 26))
@@ -135,7 +161,7 @@ struct ContentView: View {
                     .font(.system(size: 32))
                     .padding(.horizontal, 6)
                 
-                // Safari‑Style Load Icon
+                // Safari-Style Load Icon
                 Button("⏵") {
                     showProgress = true
                     progress = 0.0
@@ -146,13 +172,13 @@ struct ContentView: View {
                 .padding(.horizontal, 6)
             }
             .padding()
-            .background(Color(UIColor.secondarySystemBackground))
+            .background(Color.gray.opacity(0.15))
             
             // Fortschrittsleiste
             if showProgress {
                 Rectangle()
                     .fill(Color.blue)
-                    .frame(height: 3)
+                    .frame(height: 4)
                     .scaleEffect(x: progress, y: 1, anchor: .leading)
                     .animation(.linear(duration: 0.3), value: progress)
             }
@@ -198,4 +224,3 @@ struct ContentView: View {
         }
     }
 }
-
