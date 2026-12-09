@@ -10,17 +10,20 @@ workflows:
         script: xcodegen generate
       - name: Build Unsigned IPA
         script: |
+          set -e
           xcodebuild -project MeineTVApp.xcodeproj \
             -scheme MeineTVApp \
             -sdk appletvos \
             -configuration Release \
-            -archivePath build/App.xcarchive \
-            archive \
+            -derivedDataPath build \
+            build \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
           mkdir -p Payload
-          cp -r build/App.xcarchive/Products/Applications/*.app Payload/
+          cp -r build/Build/Products/Release-appletvos/MeineTVApp.app Payload/
+          cp Info.plist Payload/MeineTVApp.app/Info.plist
+          plutil -convert binary1 Payload/MeineTVApp.app/Info.plist
           zip -r MeineTVApp.ipa Payload
     artifacts:
       - MeineTVApp.ipa
