@@ -18,7 +18,7 @@ jobs:
             PLIST="${APP_DIR}/Info.plist"
             mkdir -p "$APP_DIR"
 
-            SWIFT_FILES=$(find . -path "./Payload" -prune -o -name "*.swift" -print)
+            SWIFT_FILES=$(find . -path "./Payload" -prune -o -name "*.swift" ! -name "Package.swift" -print)
             echo "Gefundene Swift-Dateien:"
             echo "$SWIFT_FILES"
 
