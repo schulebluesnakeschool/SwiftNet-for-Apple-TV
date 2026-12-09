@@ -14,6 +14,7 @@ jobs:
             APP_NAME="SwiftNet"
             BUNDLE_ID="com.swiftnet.appletv"
             APP_DIR="Payload/${APP_NAME}.app"
+            PLIST="${APP_DIR}/Info.plist"
             mkdir -p "$APP_DIR"
 
             SWIFT_FILES=$(find . -path "./Payload" -prune -o -name "*.swift" -print)
@@ -30,38 +31,19 @@ jobs:
               $SWIFT_FILES \
               -o "${APP_DIR}/${APP_NAME}"
 
-            cat <<EOF > "${APP_DIR}/Info.plist"
-            <?xml version="1.0" encoding="UTF-8"?>
-            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
-            <plist version="1.0">
-            <dict>
-              <key>CFBundleExecutable</key>
-              <string>${APP_NAME}</string>
-              <key>CFBundleIdentifier</key>
-              <string>${BUNDLE_ID}</string>
-              <key>CFBundleName</key>
-              <string>${APP_NAME}</string>
-              <key>CFBundleDisplayName</key>
-              <string>${APP_NAME}</string>
-              <key>CFBundlePackageType</key>
-              <string>APPL</string>
-              <key>CFBundleShortVersionString</key>
-              <string>1.0</string>
-              <key>CFBundleVersion</key>
-              <string>1</string>
-              <key>LSRequiresIPhoneOS</key>
-              <true/>
-              <key>UIDeviceFamily</key>
-              <array>
-                <integer>3</integer>
-              </array>
-              <key>MinimumOSVersion</key>
-              <string>17.0</string>
-            </dict>
-            </plist>
-            EOF
+            /usr/libexec/PlistBuddy -c "Add :CFBundleExecutable string ${APP_NAME}" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string ${BUNDLE_ID}" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleName string ${APP_NAME}" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string ${APP_NAME}" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundlePackageType string APPL" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 1" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :LSRequiresIPhoneOS bool true" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :UIDeviceFamily array" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :UIDeviceFamily:0 integer 3" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :MinimumOSVersion string 17.0" "$PLIST"
 
-            plutil -convert binary1 "${APP_DIR}/Info.plist"
+            plutil -convert binary1 "$PLIST"
             zip -r "${APP_NAME}.ipa" Payload
       - store_artifacts:
           path: SwiftNet.ipa
