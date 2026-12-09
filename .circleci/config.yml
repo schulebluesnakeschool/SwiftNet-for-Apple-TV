@@ -18,10 +18,6 @@ jobs:
             PLIST="${APP_DIR}/Info.plist"
             mkdir -p "$APP_DIR"
 
-            SWIFT_FILES=$(find . -path "./Payload" -prune -o -name "*.swift" ! -name "Package.swift" -print)
-            echo "Gefundene Swift-Dateien:"
-            echo "$SWIFT_FILES"
-
             SDK_PATH=$(xcrun --sdk appletvos --show-sdk-path)
 
             xcrun -sdk appletvos swiftc \
@@ -29,7 +25,8 @@ jobs:
               -sdk "$SDK_PATH" \
               -O \
               -parse-as-library \
-              $SWIFT_FILES \
+              SwiftNet.swiftpm/MyApp.swift \
+              SwiftNet.swiftpm/ContentView.swift \
               -o "${APP_DIR}/${APP_NAME}"
 
             /usr/libexec/PlistBuddy -c "Add :CFBundleExecutable string ${APP_NAME}" "$PLIST"
