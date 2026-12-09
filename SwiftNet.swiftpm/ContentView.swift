@@ -43,7 +43,7 @@ final class TVBrowserContainerView: UIView {
     }
 
     required init?(coder: NSCoder) {
-        super.init(coder)
+        super.init(coder: coder)
         setupWebView()
         setupCursor()
         setupGestures()
