@@ -10,3 +10,11 @@ targets:
       - path: SwiftNet.swiftpm
         excludes:
           - Package.swift
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: SwiftNet
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
