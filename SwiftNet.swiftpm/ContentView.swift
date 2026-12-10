@@ -100,8 +100,8 @@ final class TVBrowserContainerView: UIView {
         }
         let current = touch.location(in: self)
         if let last = lastTouchPoint {
-            let dx = (current.x - last.x) * 1.5
-            let dy = (current.y - last.y) * 1.5
+            let dx = (current.x - last.x) * 0.45
+            let dy = (current.y - last.y) * 0.45
             moveCursor(dx: dx, dy: dy)
         }
         lastTouchPoint = current
@@ -118,7 +118,7 @@ final class TVBrowserContainerView: UIView {
             super.pressesBegan(presses, with: event)
             return
         }
-        let step: CGFloat = 55
+        let step: CGFloat = 15
         for press in presses {
             switch press.type {
             case .upArrow:
