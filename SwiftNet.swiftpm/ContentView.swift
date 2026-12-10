@@ -168,7 +168,6 @@ final class TVBrowserContainerView: UIView {
 
     private func clickAtCursor() {
         guard let webView = webView else { return }
-        let proxy = unsafeBitCast(webView, to: TVUIWebViewMethods.self)
 
         UIView.animate(withDuration: 0.1, animations: {
             self.cursorView.transform = CGAffineTransform(scaleX: 0.7, y: 0.7)
@@ -191,7 +190,11 @@ final class TVBrowserContainerView: UIView {
             }
         })();
         """
-        _ = proxy.stringByEvaluatingJavaScript(from: js)
+
+        let selector = NSSelectorFromString("stringByEvaluatingJavaScriptFromString:")
+        if webView.responds(to: selector) {
+            _ = webView.perform(selector, with: js)
+        }
     }
 }
 
